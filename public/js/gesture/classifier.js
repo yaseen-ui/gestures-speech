@@ -70,7 +70,7 @@
    * Raw classify for one frame (no smoothing).
    * @param {Array} landmarks
    * @param {Object} opts - { waveHistory: number[] }
-   * @returns {{ gestureId: string, matchedBy: string, confidence: number, waveHistory: number[] } | null}
+   * @returns {{ gestureId: string, matchedBy: string, confidence: number, waveHistory: number[], label: string, phrase: string, emoji: string } | null}
    */
   function classifyRaw(landmarks, opts = {}) {
     if (!landmarks || landmarks.length < 21) return null;
@@ -81,30 +81,30 @@
     // Priority order: most specific → most general
     // Thumbs are very specific finger poses
     if (isThumbsUp(landmarks)) {
-      return { gestureId: 'thumbs_up', matchedBy: 'thumbs_up', confidence: 0.9, waveHistory: waveResult.updatedHistory };
+      return { gestureId: 'thumbs_up', matchedBy: 'thumbs_up', confidence: 0.9, waveHistory: waveResult.updatedHistory, ...GESTURE_MAP.thumbs_up };
     }
     if (isThumbsDown(landmarks)) {
-      return { gestureId: 'thumbs_down', matchedBy: 'thumbs_down', confidence: 0.9, waveHistory: waveResult.updatedHistory };
+      return { gestureId: 'thumbs_down', matchedBy: 'thumbs_down', confidence: 0.9, waveHistory: waveResult.updatedHistory, ...GESTURE_MAP.thumbs_down };
     }
 
     // Fist: all fingertips close to palm
     if (isFist(landmarks)) {
-      return { gestureId: 'fist', matchedBy: 'fist', confidence: 0.85, waveHistory: waveResult.updatedHistory };
+      return { gestureId: 'fist', matchedBy: 'fist', confidence: 0.85, waveHistory: waveResult.updatedHistory, ...GESTURE_MAP.fist };
     }
 
     // Stop hand: open palm + palm facing camera + thumb extended
     if (isStopHand(landmarks)) {
-      return { gestureId: 'stop_hand', matchedBy: 'stop_hand', confidence: 0.8, waveHistory: waveResult.updatedHistory };
+      return { gestureId: 'stop_hand', matchedBy: 'stop_hand', confidence: 0.8, waveHistory: waveResult.updatedHistory, ...GESTURE_MAP.stop_hand };
     }
 
     // Open palm: fingertips above palm (but not thumbs/stop)
     if (isOpenPalm(landmarks)) {
-      return { gestureId: 'open_palm', matchedBy: 'open_palm', confidence: 0.75, waveHistory: waveResult.updatedHistory };
+      return { gestureId: 'open_palm', matchedBy: 'open_palm', confidence: 0.75, waveHistory: waveResult.updatedHistory, ...GESTURE_MAP.open_palm };
     }
 
     // Wave: motion over time
     if (waveResult.isWave) {
-      return { gestureId: 'wave', matchedBy: 'wave', confidence: 0.7, waveHistory: waveResult.updatedHistory };
+      return { gestureId: 'wave', matchedBy: 'wave', confidence: 0.7, waveHistory: waveResult.updatedHistory, ...GESTURE_MAP.wave };
     }
 
     // No match
@@ -115,7 +115,7 @@
    * Classify with temporal smoothing (recommended).
    * @param {Array} landmarks
    * @param {Object} opts - { waveHistory: number[] }
-   * @returns {{ gestureId: string|null, matchedBy: string, confidence: number, waveHistory: number[] } | null}
+   * @returns {{ gestureId: string|null, matchedBy: string, confidence: number, waveHistory: number[], label: string, phrase: string, emoji: string } | null}
    */
   function classify(landmarks, opts = {}) {
     const raw = classifyRaw(landmarks, opts);
@@ -126,26 +126,29 @@
 
     pushResult(raw.gestureId);
 
+    // Always get the meta (label/phrase/emoji) for the detected gestureId
+    const rawMeta = GESTURE_MAP[raw.gestureId] || {};
+
     const stable = smoothedGesture();
     if (!stable) {
-      // Not stable yet — return raw but indicate pending
-      return { ...raw, stable: false };
+      // Not stable yet — return raw with meta, indicate pending
+      return { ...raw, ...rawMeta, stable: false };
     }
 
-    // If stable matches current raw, return full result
+    // If stable matches current raw, return full result with meta
     if (stable === raw.gestureId) {
-      return { ...raw, stable: true };
+      return { ...raw, ...rawMeta, stable: true };
     }
 
     // Stable is different from raw — return stable with lower confidence
-    const meta = GESTURE_MAP[stable];
+    const stableMeta = GESTURE_MAP[stable] || {};
     return {
       gestureId: stable,
       matchedBy: 'smoothed:' + stable,
       confidence: 0.6,
       waveHistory: raw.waveHistory,
       stable: true,
-      ...meta,
+      ...stableMeta,
     };
   }
 
