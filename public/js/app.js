@@ -144,6 +144,12 @@
     if (ctx && canvasEl) {
       ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
     }
+    // Reset classifier smoothing state
+    if (global.GestureClassifier && global.GestureClassifier.resetSmoothing) {
+      global.GestureClassifier.resetSmoothing();
+    }
+    waveHistory = [];
+    lastGestureId = null;
     isCameraOn = false;
     UI.setCameraStatus('Idle', false);
     UI.setButtonState(els.btnCamera, { text: '🎥 Start Camera' });
@@ -188,6 +194,7 @@
           emoji: result.emoji,
           label: result.label,
           phrase: result.phrase,
+          debug: result.matchedBy || result.stable === false ? (result.matchedBy || 'pending') : '',
         });
         UI.addHistoryEntry(result.label, result.phrase);
 

@@ -42,10 +42,12 @@
     }
   }
 
-  function setGestureDisplay({ emoji = '—', label = 'No gesture detected', phrase = '—' } = {}) {
+  function setGestureDisplay({ emoji = '—', label = 'No gesture detected', phrase = '—', debug = '' } = {}) {
     if (elGestureEmoji) elGestureEmoji.textContent = emoji;
     if (elGestureLabel) elGestureLabel.textContent = label;
     if (elGesturePhrase) elGesturePhrase.textContent = phrase;
+    const dbg = document.getElementById('gesture-debug');
+    if (dbg) dbg.textContent = debug ? `Rule: ${debug}` : '';
   }
 
   function appendTranscript(text) {
